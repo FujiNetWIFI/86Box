@@ -39,6 +39,7 @@ add_library(dev OBJECT
     mcamem.c
     isamem.c
     isarom.c
+    fujinet_isa.c
     isartc.c
     isapnp.c
     kbc_3270pc.c
