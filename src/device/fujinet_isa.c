@@ -25,6 +25,7 @@
 #include <86box/86box.h>
 #include <86box/device.h>
 #include <86box/io.h>
+#include <86box/timer.h>
 #include <86box/mem.h>
 #include <86box/machine.h>
 #include <86box/char.h>
@@ -37,6 +38,7 @@
 #define FUJINET_ISA_DEFAULT_PORT 1987
 
 #define FUJINET_ISA_ROM_MAX      0x4000
+#define FUJINET_ISA_POLL_US      100000.0
 #define FUJINET_ISA_VERSION      1
 
 /* STATUS bits; CONTROL commands. */
@@ -102,6 +104,8 @@ typedef struct fujinet_isa_t {
 
     uint8_t       rom[FUJINET_ISA_ROM_MAX];
     mem_mapping_t rom_mapping;
+
+    pc_timer_t poll_timer;
 
     uint8_t  rx_buf[2048];
     uint16_t rx_pos;
@@ -229,6 +233,18 @@ fujinet_isa_service(fujinet_isa_t *dev)
     fujinet_isa_poll_connect(dev);
     fujinet_isa_flush_tx(dev);
     fujinet_isa_fill_rx(dev);
+}
+
+/* The card keeps its link to FujiNet up on its own, as the real one's USB
+ * link is, whether or not the PC is using it. */
+static void
+fujinet_isa_poll(void *priv)
+{
+    fujinet_isa_t *dev = (fujinet_isa_t *) priv;
+
+    fujinet_isa_poll_connect(dev);
+    fujinet_isa_flush_tx(dev);
+    timer_on_auto(&dev->poll_timer, FUJINET_ISA_POLL_US);
 }
 
 static uint8_t
@@ -387,6 +403,7 @@ fujinet_isa_close(void *priv)
 {
     fujinet_isa_t *dev = (fujinet_isa_t *) priv;
 
+    timer_disable(&dev->poll_timer);
     fujinet_isa_disconnect(dev);
     if (dev->log != NULL)
         log_close(dev->log);
@@ -420,6 +437,9 @@ fujinet_isa_init(const device_t *info)
                   fujinet_isa_in, NULL, NULL,
                   fujinet_isa_out, NULL, NULL,
                   dev);
+
+    timer_add(&dev->poll_timer, fujinet_isa_poll, dev, 0);
+    timer_on_auto(&dev->poll_timer, FUJINET_ISA_POLL_US);
 
     (void) info;
     return dev;
