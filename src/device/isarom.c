@@ -634,6 +634,8 @@ static const device_t lba_enhancer_device = {
     .config        = lba_enhancer_config
 };
 
+extern const device_t fujinet_isa_device;
+
 static const struct {
     const device_t *dev;
 } boards[] = {
@@ -643,6 +645,7 @@ static const struct {
     { &isarom_dual_device  },
     { &isarom_quad_device  },
     { &lba_enhancer_device },
+    { &fujinet_isa_device  },
     { NULL                 }
     // clang-format on
 };
