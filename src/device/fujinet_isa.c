@@ -429,7 +429,7 @@ fujinet_isa_init(const device_t *info)
         mem_mapping_add(&dev->rom_mapping, dev->rom_addr, dev->rom_size,
                         fujinet_isa_rom_read, NULL, NULL,
                         NULL, NULL, NULL,
-                        dev->rom, MEM_MAPPING_EXTERNAL | MEM_MAPPING_ROM, dev);
+                        dev->rom, MEM_MAPPING_EXTERNAL | MEM_MAPPING_ROM_WS, dev);
     } else
         fujinet_isa_log(dev->log, "No ROM image\n");
 
