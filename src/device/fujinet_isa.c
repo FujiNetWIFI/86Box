@@ -110,9 +110,28 @@ typedef struct fujinet_isa_t {
     uint16_t tx_len;
 } fujinet_isa_t;
 
+static char_fujinet_trace_t fujinet_isa_trace;
+static int                  fujinet_isa_links;
+
+/* Byte tap for an embedding host's debugger: dir 0 = to the guest, 1 = from it. */
+void
+fujinet_isa_set_trace(char_fujinet_trace_t cb)
+{
+    fujinet_isa_trace = cb;
+}
+
+/* How many cards have their link up, for an embedding host's status. */
+int
+fujinet_isa_connected(void)
+{
+    return fujinet_isa_links;
+}
+
 static void
 fujinet_isa_disconnect(fujinet_isa_t *dev)
 {
+    if (dev->state == LINK_CONNECTED)
+        fujinet_isa_links--;
     if (CHAR_FD_VALID(dev->sock)) {
         plat_netsocket_close(dev->sock);
         dev->sock = (SOCKET) -1;
@@ -149,6 +168,7 @@ fujinet_isa_poll_connect(fujinet_isa_t *dev)
             switch (plat_netsocket_connected(dev->sock)) {
                 case 1:
                     dev->state = LINK_CONNECTED;
+                    fujinet_isa_links++;
                     fujinet_isa_log(dev->log, "Connected to %s:%d\n", dev->host, dev->port_num);
                     break;
                 case -1:
@@ -180,6 +200,8 @@ fujinet_isa_flush_tx(fujinet_isa_t *dev)
             fujinet_isa_disconnect(dev);
         return;
     }
+    if (fujinet_isa_trace && (sent > 0))
+        fujinet_isa_trace(1, dev->tx_buf, (size_t) sent);
     memmove(dev->tx_buf, dev->tx_buf + sent, dev->tx_len - sent);
     dev->tx_len -= (uint16_t) sent;
 }
@@ -239,8 +261,11 @@ fujinet_isa_in(uint16_t port, void *priv)
         return fujinet_isa_status(dev);
 
     fujinet_isa_service(dev);
-    if (dev->rx_pos < dev->rx_len)
+    if (dev->rx_pos < dev->rx_len) {
+        if (fujinet_isa_trace)
+            fujinet_isa_trace(0, dev->rx_buf + dev->rx_pos, 1);
         return dev->rx_buf[dev->rx_pos++];
+    }
 
     return 0x00;
 }

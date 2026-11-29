@@ -164,5 +164,7 @@ extern const device_t char_fujinet_com_device;
 typedef void (*char_fujinet_trace_t)(int dir, const uint8_t *buf, size_t len);
 extern void char_fujinet_set_trace(char_fujinet_trace_t cb);
 extern int  char_fujinet_connected(void);
+extern void fujinet_isa_set_trace(char_fujinet_trace_t cb);
+extern int  fujinet_isa_connected(void);
 
 #endif /*EMU_CHAR_H*/
